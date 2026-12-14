@@ -50,7 +50,7 @@ test.each(Object.keys(PAKLARING_KIND_LABELS) as PaklaringKind[])('jenis %s terce
 	const t = paklaringText(await getPaklaring(companyId, id), 'PT Uji Coba');
 	for (const s of [
 		'SURAT KETERANGAN KERJA', '001/UJI/HRD/SKK/XII/2026', '14 Desember 2026', 'Siti Aminah', 'SET-2023-014', 'Senior Backend Engineer',
-		'1 Maret 2023 – 31 Desember 2026 (3 tahun 9 bulan)', 'Egi Penanda', 'Director', 'Bandung, 14 Desember 2026', 'Verifikasi keabsahan dapat dilakukan melalui hr@uji.id',
+		'1 Maret 2023 – 31 Desember 2026 (3 tahun 10 bulan)', 'Egi Penanda', 'Director', 'Bandung, 14 Desember 2026', 'Verifikasi keabsahan dapat dilakukan melalui hr@uji.id',
 		t.subject, t.reason, clean(t.body.map((r) => r.text).join('')), t.confidentiality, t.closing,
 		...input.handover.map((h) => h.text)
 	]) {

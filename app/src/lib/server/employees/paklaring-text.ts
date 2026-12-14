@@ -12,10 +12,12 @@ export interface TextRun {
 	bold?: boolean;
 }
 
-/** Lama kerja dalam tahun dan bulan penuh, mis. "3 tahun 9 bulan". */
+/** Lama kerja dalam tahun dan bulan penuh; hari terakhir ikut dihitung (1 Jan – 31 Des = "1 tahun"). */
 export function tenure(start: string, end: string): string {
 	const [sy, sm, sd] = start.split('-').map(Number);
-	const [ey, em, ed] = end.split('-').map(Number);
+	const [y, m, d] = end.split('-').map(Number);
+	const next = new Date(Date.UTC(y, m - 1, d + 1));
+	const [ey, em, ed] = [next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()];
 	const months = (ey - sy) * 12 + (em - sm) - (ed < sd ? 1 : 0);
 	const years = Math.floor(months / 12);
 	const rest = months % 12;

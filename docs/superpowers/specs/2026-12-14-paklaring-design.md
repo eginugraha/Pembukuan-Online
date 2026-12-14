@@ -88,7 +88,7 @@ Serah terima
 
 Satu halaman A4 mengikuti susunan template: logo, alamat, dan kontak; judul "SURAT KETERANGAN KERJA / Paklaring / Certificate of Employment"; nomor dan tanggal; perihal; diberikan kepada; keterangan; tabel data; paragraf isi; alasan; serah terima; kerahasiaan; penutup; tanda tangan; kaki surat; watermark.
 
-- Tabel data: Nama Lengkap, Nomor Induk Karyawan, Jabatan Terakhir, Periode Bekerja beserta lamanya (mis. "3 tahun 9 bulan", atau "kurang dari 1 bulan").
+- Tabel data: Nama Lengkap, Nomor Induk Karyawan, Jabatan Terakhir, Periode Bekerja beserta lamanya (hari terakhir ikut dihitung; mis. 1 Maret 2023 – 31 Desember 2026 = "3 tahun 10 bulan", atau "kurang dari 1 bulan").
 - [P] "IT Handover Checklist" menjadi "Handover Checklist". Bagian serah terima tidak dicetak bila checklist kosong.
 - Penandatangan tanpa gambar menyisakan ruang untuk tanda tangan basah. Kontak perusahaan yang kosong tidak dicetak, dan kalimat verifikasi di kaki surat hanya ada bila email perusahaan terisi.
 - Bila isi tidak muat, surat berlanjut ke halaman berikutnya dan blok tanda tangan tidak terpotong.

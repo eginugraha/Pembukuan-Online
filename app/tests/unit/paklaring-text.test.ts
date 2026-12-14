@@ -48,7 +48,7 @@ const EXPECTED: Record<PaklaringKind, { subject: string; plain: string; bold: st
 	},
 	RETIREMENT: {
 		subject: 'Surat Keterangan Kerja — Pensiun',
-		plain: `${AWAL}. Hubungan kerja dengan yang bersangkutan berakhir karena telah memasuki usia pensiun terhitung sejak tanggal ${END}. Selama 3 tahun 9 bulan pengabdiannya, yang bersangkutan telah memberikan kontribusi besar bagi perusahaan.`,
+		plain: `${AWAL}. Hubungan kerja dengan yang bersangkutan berakhir karena telah memasuki usia pensiun terhitung sejak tanggal ${END}. Selama 3 tahun 10 bulan pengabdiannya, yang bersangkutan telah memberikan kontribusi besar bagi perusahaan.`,
 		bold: ['Admin', 'telah memasuki usia pensiun', END],
 		reason: 'Memasuki usia pensiun sesuai Peraturan Perusahaan dan ketentuan perundang-undangan yang berlaku.',
 		closing: `Kami menyampaikan terima kasih dan penghargaan setinggi-tingginya atas dedikasi dan pengabdian yang telah diberikan, serta mendoakan kesehatan dan kebahagiaan di masa purnabakti. ${DEMIKIAN}`
@@ -71,9 +71,16 @@ const EXPECTED: Record<PaklaringKind, { subject: string; plain: string; bold: st
 const KINDS = Object.keys(PAKLARING_KIND_LABELS) as PaklaringKind[];
 
 test('lama kerja', () => {
-	expect(tenure('2023-03-01', '2026-12-31')).toBe('3 tahun 9 bulan');
+	expect(tenure('2023-03-01', '2026-12-31')).toBe('3 tahun 10 bulan');
 	expect(tenure('2024-02-05', '2026-12-12')).toBe('2 tahun 10 bulan');
 	expect(tenure('2024-01-15', '2025-01-15')).toBe('1 tahun');
+	// Hari terakhir ikut dihitung.
+	expect(tenure('2023-01-01', '2023-12-31')).toBe('1 tahun');
+	expect(tenure('2026-01-01', '2026-01-31')).toBe('1 bulan');
+	expect(tenure('2024-01-15', '2025-01-14')).toBe('1 tahun');
+	expect(tenure('2024-01-15', '2025-01-13')).toBe('11 bulan');
+	expect(tenure('2024-02-01', '2024-02-28')).toBe('kurang dari 1 bulan');
+	expect(tenure('2024-02-01', '2024-02-29')).toBe('1 bulan');
 	expect(tenure('2026-12-01', '2026-12-20')).toBe('kurang dari 1 bulan');
 });
 
