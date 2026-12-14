@@ -50,6 +50,7 @@
 
 <Card.Root>
 	<Card.Content class="grid gap-4 pt-6 text-sm sm:grid-cols-2">
+		{@render item('NIK', employee.employeeNo ?? '—')}
 		{@render item('Email', employee.email)}
 		<div>
 			<p class="text-muted-foreground">Status</p>

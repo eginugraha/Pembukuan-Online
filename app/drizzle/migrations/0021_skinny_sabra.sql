@@ -1,0 +1,2 @@
+ALTER TABLE "employees" ADD COLUMN "employee_no" varchar(50);--> statement-breakpoint
+CREATE UNIQUE INDEX "employees_company_no_uq" ON "employees" USING btree ("company_id","employee_no") WHERE "employees"."deleted_at" IS NULL;

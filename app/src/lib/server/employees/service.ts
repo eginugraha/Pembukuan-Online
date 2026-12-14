@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { notFound } from '../api';
+import { ApiError, notFound } from '../api';
 import { db } from '../db';
+import { isUniqueViolation } from '../db/errors';
 import { employees } from '../db/schema';
 import type { EmployeeInput, EmployeeStatus } from '../../schemas/employee';
 
@@ -14,6 +15,7 @@ export interface EmployeeListItem {
 	status: EmployeeStatus;
 }
 export interface EmployeeRow extends EmployeeListItem {
+	employeeNo: string | null;
 	baseSalary: string;
 	allowance: string;
 }
@@ -39,6 +41,18 @@ const owned = (companyId: string, id: string) =>
 /** `status` tidak punya kolom: cukup `endDate`, yang sudah dikosongkan skema bila statusnya Aktif. */
 const toColumns = ({ status: _status, ...columns }: EmployeeInput) => columns;
 
+/** Jalankan penyimpanan; NIK yang sudah dipakai menjadi pesan di field NIK. */
+async function savingEmployeeNo<T>(save: () => Promise<T>): Promise<T> {
+	try {
+		return await save();
+	} catch (e) {
+		if (isUniqueViolation(e, 'employees_company_no_uq')) {
+			throw new ApiError(409, 'duplicate_employee_no', 'NIK ini sudah dipakai karyawan lain', undefined, { field: 'employeeNo' });
+		}
+		throw e;
+	}
+}
+
 /** Tanpa gaji dan tunjangan: keduanya hanya dibaca di halaman detail dan form. */
 export async function listEmployees(companyId: string): Promise<EmployeeListItem[]> {
 	const rows = await db
@@ -51,7 +65,7 @@ export async function listEmployees(companyId: string): Promise<EmployeeListItem
 
 export async function getEmployee(companyId: string, id: string): Promise<EmployeeRow> {
 	const [row] = await db
-		.select({ ...LIST_COLUMNS, baseSalary: employees.baseSalary, allowance: employees.allowance })
+		.select({ ...LIST_COLUMNS, employeeNo: employees.employeeNo, baseSalary: employees.baseSalary, allowance: employees.allowance })
 		.from(employees)
 		.where(owned(companyId, id));
 	if (!row) throw notFound('Karyawan');
@@ -59,15 +73,19 @@ export async function getEmployee(companyId: string, id: string): Promise<Employ
 }
 
 export async function createEmployee(companyId: string, input: EmployeeInput): Promise<{ id: string }> {
-	const [row] = await db
-		.insert(employees)
-		.values({ companyId, ...toColumns(input) })
-		.returning({ id: employees.id });
+	const [row] = await savingEmployeeNo(() =>
+		db
+			.insert(employees)
+			.values({ companyId, ...toColumns(input) })
+			.returning({ id: employees.id })
+	);
 	return row;
 }
 
 export async function updateEmployee(companyId: string, id: string, input: EmployeeInput): Promise<void> {
-	const updated = await db.update(employees).set(toColumns(input)).where(owned(companyId, id)).returning({ id: employees.id });
+	const updated = await savingEmployeeNo(() =>
+		db.update(employees).set(toColumns(input)).where(owned(companyId, id)).returning({ id: employees.id })
+	);
 	if (updated.length === 0) throw notFound('Karyawan');
 }
 

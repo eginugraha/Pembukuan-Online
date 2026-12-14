@@ -55,3 +55,19 @@ test('database menolak tanggal terbalik dan nominal negatif', async () => {
 		await expect(db.insert(employees).values({ ...row, ...bad }).execute()).rejects.toThrow();
 	}
 });
+
+test('NIK unik per perusahaan di antara karyawan yang belum dihapus', async () => {
+	const a = await makeCompany('PT A');
+	const b = await makeCompany('PT B');
+	const nik = { employeeNo: 'E-1' };
+	const { id } = await createEmployee(a.companyId, input(nik));
+	const duplicate = { status: 409, code: 'duplicate_employee_no', field: 'employeeNo' };
+	await expect(createEmployee(a.companyId, input(nik))).rejects.toMatchObject(duplicate);
+	const { id: other } = await createEmployee(a.companyId, input());
+	await createEmployee(a.companyId, input()); // tanpa NIK boleh berulang
+	await expect(updateEmployee(a.companyId, other, input(nik))).rejects.toMatchObject(duplicate);
+	await updateEmployee(a.companyId, id, input(nik)); // menyimpan ulang NIK sendiri
+	await createEmployee(b.companyId, input(nik));
+	await deleteEmployee(a.companyId, id);
+	await createEmployee(a.companyId, input(nik));
+});

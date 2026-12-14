@@ -65,3 +65,11 @@ test('id tidak valid atau milik perusahaan lain menghasilkan 404', async () => {
 		expect([(await a.read(id)).status, (await a.update(id)).status, (await a.remove(id)).status]).toEqual([404, 404, 404]);
 	}
 });
+
+test('NIK ganda menghasilkan pesan di field NIK', async () => {
+	const a = api(await member('accountant'));
+	expect((await a.create({ ...body, employeeNo: 'E-1' })).status).toBe(201);
+	const res = await a.create({ ...body, employeeNo: 'E-1' });
+	expect(res.status).toBe(409);
+	expect(res.body.error.fields).toEqual({ employeeNo: 'NIK ini sudah dipakai karyawan lain' });
+});

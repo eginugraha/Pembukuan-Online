@@ -14,6 +14,7 @@
 
 	type Employee = {
 		id: string;
+		employeeNo: string | null;
 		name: string;
 		email: string;
 		position: string;
@@ -31,6 +32,7 @@
 	// svelte-ignore state_referenced_locally
 	const form = new FormState(EmployeeInput, {
 		name: employee?.name ?? '',
+		employeeNo: employee?.employeeNo ?? '',
 		email: employee?.email ?? '',
 		position: employee?.position ?? '',
 		joinDate: employee?.joinDate ?? '',
@@ -70,6 +72,9 @@
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<FormField id="employee-name" label="Nama" error={form.error('name')}>
 					<Input bind:value={form.values.name} {...form.attrs('name', 'employee-name')} />
+				</FormField>
+				<FormField id="employee-no" label="NIK" error={form.error('employeeNo')} hint="Nomor induk karyawan. Wajib untuk membuat paklaring.">
+					<Input placeholder="mis. SET-2023-014" bind:value={form.values.employeeNo} {...form.attrs('employeeNo', 'employee-no')} />
 				</FormField>
 				<FormField id="employee-email" label="Email" error={form.error('email')}>
 					<Input type="email" bind:value={form.values.email} {...form.attrs('email', 'employee-email')} />

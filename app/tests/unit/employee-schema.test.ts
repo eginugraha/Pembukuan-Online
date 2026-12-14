@@ -36,3 +36,8 @@ test('tahun dua digit ditolak, bukan tersimpan sebagai tahun 00xx', () => {
 	expect(errors({ status: 'INACTIVE', endDate: '0026-09-30' })).toEqual({ endDate: message });
 	expect(errors({ joinDate: '1900-01-01' })).toEqual({});
 });
+test('NIK opsional, kosong menjadi null, maksimal 50 karakter', () => {
+	expect(EmployeeInput.parse(valid).employeeNo).toBeNull();
+	expect(EmployeeInput.parse({ ...valid, employeeNo: ' SET-2023-014 ' }).employeeNo).toBe('SET-2023-014');
+	expect(errors({ employeeNo: 'x'.repeat(51) })).toEqual({ employeeNo: 'NIK maksimal 50 karakter' });
+});

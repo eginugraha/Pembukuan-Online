@@ -370,6 +370,8 @@ export const employees = pgTable(
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
 		companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+		// NIK (Nomor Induk Karyawan); opsional, tetapi wajib ada sebelum paklaring dibuat.
+		employeeNo: varchar('employee_no', { length: 50 }),
 		name: text('name').notNull(),
 		email: text('email').notNull(),
 		position: text('position').notNull(),
@@ -382,6 +384,7 @@ export const employees = pgTable(
 	},
 	(t) => [
 		index('employees_company_idx').on(t.companyId),
+		uniqueIndex('employees_company_no_uq').on(t.companyId, t.employeeNo).where(sql`${t.deletedAt} IS NULL`),
 		check('employees_end_after_join_ck', sql`${t.endDate} IS NULL OR ${t.endDate} >= ${t.joinDate}`),
 		check('employees_amounts_ck', sql`${t.baseSalary} >= 0 AND ${t.allowance} >= 0`)
 	]
