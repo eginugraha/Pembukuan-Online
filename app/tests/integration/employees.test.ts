@@ -1,0 +1,57 @@
+import { beforeEach, expect, test } from 'bun:test';
+import { EmployeeInput } from '../../src/lib/schemas/employee';
+import { createEmployee, deleteEmployee, getEmployee, listEmployees, updateEmployee } from '../../src/lib/server/employees/service';
+import { db } from '../../src/lib/server/db';
+import { employees } from '../../src/lib/server/db/schema';
+import { makeCompany } from './factory';
+import { resetDb } from './db';
+
+beforeEach(resetDb);
+
+const valid = { name: 'Budi', email: 'budi@contoh.co.id', position: 'Developer', joinDate: '2024-03-01', status: 'ACTIVE', endDate: '', baseSalary: '8000000', allowance: '' };
+const input = (over: object = {}) => EmployeeInput.parse({ ...valid, ...over });
+
+test('tambah, daftar urut nama tanpa gaji, baca, ubah', async () => {
+	const { companyId } = await makeCompany();
+	const { id } = await createEmployee(companyId, input({ allowance: '1500000' }));
+	await createEmployee(companyId, input({ name: 'Andi' }));
+	const list = await listEmployees(companyId);
+	expect(list.map((e) => e.name)).toEqual(['Andi', 'Budi']);
+	expect(list[0]).not.toHaveProperty('baseSalary');
+	expect(list[0]).not.toHaveProperty('allowance');
+	expect(await getEmployee(companyId, id)).toMatchObject({ status: 'ACTIVE', endDate: null, baseSalary: '8000000.00', allowance: '1500000.00' });
+
+	await updateEmployee(companyId, id, input({ status: 'INACTIVE', endDate: '2026-09-30' }));
+	expect(await getEmployee(companyId, id)).toMatchObject({ status: 'INACTIVE', endDate: '2026-09-30', allowance: '0.00' });
+	await updateEmployee(companyId, id, input({ endDate: '2026-09-30' }));
+	expect(await getEmployee(companyId, id)).toMatchObject({ status: 'ACTIVE', endDate: null });
+});
+
+test('karyawan terhapus hilang dari aplikasi tetapi barisnya tetap ada', async () => {
+	const { companyId } = await makeCompany();
+	const { id } = await createEmployee(companyId, input());
+	await deleteEmployee(companyId, id);
+	expect(await listEmployees(companyId)).toEqual([]);
+	await expect(getEmployee(companyId, id)).rejects.toMatchObject({ status: 404 });
+	await expect(updateEmployee(companyId, id, input())).rejects.toMatchObject({ status: 404 });
+	await expect(deleteEmployee(companyId, id)).rejects.toMatchObject({ status: 404 });
+	expect(await db.select().from(employees)).toHaveLength(1);
+});
+
+test('terpisah per perusahaan', async () => {
+	const a = await makeCompany('PT A');
+	const b = await makeCompany('PT B');
+	const { id } = await createEmployee(a.companyId, input());
+	expect(await listEmployees(b.companyId)).toEqual([]);
+	await expect(getEmployee(b.companyId, id)).rejects.toMatchObject({ status: 404 });
+	await expect(updateEmployee(b.companyId, id, input())).rejects.toMatchObject({ status: 404 });
+	await expect(deleteEmployee(b.companyId, id)).rejects.toMatchObject({ status: 404 });
+});
+
+test('database menolak tanggal terbalik dan nominal negatif', async () => {
+	const { companyId } = await makeCompany();
+	const row = { companyId, name: 'X', email: 'x@y.id', position: 'P', joinDate: '2024-03-01', baseSalary: '1' };
+	for (const bad of [{ endDate: '2024-02-01' }, { baseSalary: '-1' }, { allowance: '-1' }]) {
+		await expect(db.insert(employees).values({ ...row, ...bad }).execute()).rejects.toThrow();
+	}
+});

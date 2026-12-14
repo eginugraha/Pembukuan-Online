@@ -364,6 +364,29 @@ export const contacts = pgTable('contacts', {
 	createdAt: createdAt()
 });
 
+// Data karyawan berdiri sendiri (tidak terkait jurnal). Status aktif/tidak aktif diturunkan dari `endDate`.
+export const employees = pgTable(
+	'employees',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		email: text('email').notNull(),
+		position: text('position').notNull(),
+		joinDate: day('join_date').notNull(),
+		endDate: day('end_date'),
+		baseSalary: money('base_salary').notNull(),
+		allowance: money('allowance').notNull().default('0'),
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
+		createdAt: createdAt()
+	},
+	(t) => [
+		index('employees_company_idx').on(t.companyId),
+		check('employees_end_after_join_ck', sql`${t.endDate} IS NULL OR ${t.endDate} >= ${t.joinDate}`),
+		check('employees_amounts_ck', sql`${t.baseSalary} >= 0 AND ${t.allowance} >= 0`)
+	]
+);
+
 export const invoices = pgTable(
 	'invoices',
 	{

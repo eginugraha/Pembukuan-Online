@@ -1,0 +1,82 @@
+import { and, asc, eq, isNull } from 'drizzle-orm';
+import { notFound } from '../api';
+import { db } from '../db';
+import { employees } from '../db/schema';
+import type { EmployeeInput, EmployeeStatus } from '../../schemas/employee';
+
+export interface EmployeeListItem {
+	id: string;
+	name: string;
+	email: string;
+	position: string;
+	joinDate: string;
+	endDate: string | null;
+	status: EmployeeStatus;
+}
+export interface EmployeeRow extends EmployeeListItem {
+	baseSalary: string;
+	allowance: string;
+}
+
+const LIST_COLUMNS = {
+	id: employees.id,
+	name: employees.name,
+	email: employees.email,
+	position: employees.position,
+	joinDate: employees.joinDate,
+	endDate: employees.endDate
+};
+
+const withStatus = <T extends { endDate: string | null }>(row: T) => ({
+	...row,
+	status: (row.endDate === null ? 'ACTIVE' : 'INACTIVE') as EmployeeStatus
+});
+
+/** Karyawan milik perusahaan ini yang belum dihapus. */
+const owned = (companyId: string, id: string) =>
+	and(eq(employees.id, id), eq(employees.companyId, companyId), isNull(employees.deletedAt));
+
+/** `status` tidak punya kolom: cukup `endDate`, yang sudah dikosongkan skema bila statusnya Aktif. */
+const toColumns = ({ status: _status, ...columns }: EmployeeInput) => columns;
+
+/** Tanpa gaji dan tunjangan: keduanya hanya dibaca di halaman detail dan form. */
+export async function listEmployees(companyId: string): Promise<EmployeeListItem[]> {
+	const rows = await db
+		.select(LIST_COLUMNS)
+		.from(employees)
+		.where(and(eq(employees.companyId, companyId), isNull(employees.deletedAt)))
+		.orderBy(asc(employees.name));
+	return rows.map(withStatus);
+}
+
+export async function getEmployee(companyId: string, id: string): Promise<EmployeeRow> {
+	const [row] = await db
+		.select({ ...LIST_COLUMNS, baseSalary: employees.baseSalary, allowance: employees.allowance })
+		.from(employees)
+		.where(owned(companyId, id));
+	if (!row) throw notFound('Karyawan');
+	return withStatus(row);
+}
+
+export async function createEmployee(companyId: string, input: EmployeeInput): Promise<{ id: string }> {
+	const [row] = await db
+		.insert(employees)
+		.values({ companyId, ...toColumns(input) })
+		.returning({ id: employees.id });
+	return row;
+}
+
+export async function updateEmployee(companyId: string, id: string, input: EmployeeInput): Promise<void> {
+	const updated = await db.update(employees).set(toColumns(input)).where(owned(companyId, id)).returning({ id: employees.id });
+	if (updated.length === 0) throw notFound('Karyawan');
+}
+
+/** Soft delete: barisnya tetap ada di database, tetapi tidak bisa dibaca lagi dari aplikasi. */
+export async function deleteEmployee(companyId: string, id: string): Promise<void> {
+	const deleted = await db
+		.update(employees)
+		.set({ deletedAt: new Date() })
+		.where(owned(companyId, id))
+		.returning({ id: employees.id });
+	if (deleted.length === 0) throw notFound('Karyawan');
+}
