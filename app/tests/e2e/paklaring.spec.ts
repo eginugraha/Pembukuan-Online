@@ -2,6 +2,16 @@ import { expect, test } from '@playwright/test';
 import { E2E_PASSWORD } from '../../playwright.config';
 
 const NAME = 'Siti Paklaring';
+const COMPANY = 'PT Uji Paklaring';
+let companyId: string | null = null;
+
+// Perusahaan sendiri: kode dan penandatangan di perusahaan seed dipakai test lain yang berjalan bersamaan.
+test.afterEach(async ({ page }) => {
+	if (!companyId) return;
+	const res = await page.request.delete(`/api/companies/${companyId}`, { data: { confirmName: COMPANY } });
+	expect(res.ok()).toBe(true);
+	companyId = null;
+});
 
 test('complete NIK, create a paklaring, download, edit, then delete it', async ({ page }) => {
 	await page.goto('/login');
@@ -11,6 +21,8 @@ test('complete NIK, create a paklaring, download, edit, then delete it', async (
 	await expect(page).toHaveURL(/\/dashboard$/);
 
 	// --- Persiapan: kode perusahaan dan penandatangan ---
+	companyId = (await (await page.request.post('/api/companies', { data: { name: COMPANY } })).json()).id;
+	expect((await page.request.post('/api/companies/switch', { data: { companyId } })).ok()).toBe(true);
 	await page.goto('/settings/company');
 	await page.getByLabel('Kode perusahaan').fill('E2E');
 	await page.getByRole('button', { name: 'Simpan' }).first().click();
@@ -58,12 +70,7 @@ test('complete NIK, create a paklaring, download, edit, then delete it', async (
 
 	// --- Unduh ---
 	const download = page.waitForEvent('download');
-	const button = page.getByRole('link', { name: 'Unduh PDF' });
-	if (await button.count()) await button.click();
-	else {
-		await page.getByRole('button', { name: 'Unduh PDF' }).click();
-		await page.getByRole('dialog').getByRole('link', { name: 'Unduh' }).click();
-	}
+	await page.getByRole('link', { name: 'Unduh PDF' }).click();
 	expect((await download).suggestedFilename()).toBe(`paklaring-${letterNo.replaceAll('/', '-')}.pdf`);
 
 	// --- Ubah: nomor tetap ---
