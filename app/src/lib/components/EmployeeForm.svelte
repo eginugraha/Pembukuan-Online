@@ -1,0 +1,109 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import { Input } from '$lib/components/ui/input/index.js';
+	import * as Alert from '$lib/components/ui/alert/index.js';
+	import * as Card from '$lib/components/ui/card/index.js';
+	import DateField from '$lib/components/DateField.svelte';
+	import FormField from '$lib/components/FormField.svelte';
+	import SimpleSelect from '$lib/components/SimpleSelect.svelte';
+	import { apiFetch } from '$lib/api-client';
+	import { FormState } from '$lib/forms/form-state.svelte';
+	import { D } from '$lib/money';
+	import { EMPLOYEE_STATUS_LABELS, EmployeeInput, type EmployeeStatus } from '$lib/schemas/employee';
+
+	type Employee = {
+		id: string;
+		name: string;
+		email: string;
+		position: string;
+		joinDate: string;
+		endDate: string | null;
+		status: EmployeeStatus;
+		baseSalary: string;
+		allowance: string;
+	};
+	let { employee }: { employee?: Employee } = $props();
+
+	const STATUS_OPTIONS = Object.entries(EMPLOYEE_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+
+	// Nilai awal tetap selama komponen hidup (rute berganti = komponen baru).
+	// svelte-ignore state_referenced_locally
+	const form = new FormState(EmployeeInput, {
+		name: employee?.name ?? '',
+		email: employee?.email ?? '',
+		position: employee?.position ?? '',
+		joinDate: employee?.joinDate ?? '',
+		status: (employee?.status ?? 'ACTIVE') as string,
+		endDate: employee?.endDate ?? '',
+		baseSalary: employee ? D(employee.baseSalary).toString() : '',
+		allowance: employee ? D(employee.allowance).toString() : ''
+	});
+	let errorMessage = $state<string | null>(null);
+	let busy = $state(false);
+
+	function onStatusChange(status: string) {
+		if (status === 'ACTIVE') form.values.endDate = '';
+	}
+
+	async function submit(e: SubmitEvent) {
+		e.preventDefault();
+		errorMessage = null;
+		if (!form.validateAll()) return;
+		busy = true;
+		try {
+			let id = employee?.id;
+			if (id) await apiFetch(`/api/employees/${id}`, { method: 'PUT', json: form.values });
+			else id = (await apiFetch<{ id: string }>('/api/employees', { method: 'POST', json: form.values })).id;
+			await goto(`/employees/${id}`);
+		} catch (err) {
+			errorMessage = form.handleServerError(err);
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<Card.Root class="mb-6">
+	<Card.Content class="pt-6">
+		<form class="space-y-6" onsubmit={submit} novalidate>
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<FormField id="employee-name" label="Nama" error={form.error('name')}>
+					<Input bind:value={form.values.name} {...form.attrs('name', 'employee-name')} />
+				</FormField>
+				<FormField id="employee-email" label="Email" error={form.error('email')}>
+					<Input type="email" bind:value={form.values.email} {...form.attrs('email', 'employee-email')} />
+				</FormField>
+				<FormField id="employee-position" label="Jabatan" error={form.error('position')}>
+					<Input placeholder="mis. Staf Keuangan" bind:value={form.values.position} {...form.attrs('position', 'employee-position')} />
+				</FormField>
+				<FormField id="employee-join-date" label="Tanggal masuk" error={form.error('joinDate')}>
+					<DateField aria-label="Tanggal masuk" bind:value={form.values.joinDate} {...form.attrs('joinDate', 'employee-join-date')} />
+				</FormField>
+				<FormField id="employee-status" label="Status" error={form.error('status')}>
+					<SimpleSelect bind:value={form.values.status} options={STATUS_OPTIONS} onchange={onStatusChange} {...form.attrs('status', 'employee-status')} />
+				</FormField>
+				{#if form.values.status === 'INACTIVE'}
+					<FormField id="employee-end-date" label="Tanggal berhenti" error={form.error('endDate')}>
+						<DateField aria-label="Tanggal berhenti" bind:value={form.values.endDate} {...form.attrs('endDate', 'employee-end-date')} />
+					</FormField>
+				{/if}
+				<FormField id="employee-base-salary" label="Gaji pokok (Rp)" error={form.error('baseSalary')} class="sm:col-start-1">
+					<Input class="text-right" inputmode="decimal" placeholder="0" bind:value={form.values.baseSalary} {...form.attrs('baseSalary', 'employee-base-salary')} />
+				</FormField>
+				<FormField id="employee-allowance" label="Tunjangan (Rp)" error={form.error('allowance')}>
+					<Input class="text-right" inputmode="decimal" placeholder="0" bind:value={form.values.allowance} {...form.attrs('allowance', 'employee-allowance')} />
+				</FormField>
+			</div>
+
+			{#if errorMessage}
+				<Alert.Root variant="destructive">
+					<Alert.Title>Gagal menyimpan</Alert.Title>
+					<Alert.Description>{errorMessage}</Alert.Description>
+				</Alert.Root>
+			{/if}
+
+			<Button type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</Button>
+		</form>
+	</Card.Content>
+</Card.Root>

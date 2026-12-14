@@ -49,6 +49,12 @@ export const NAV: NavGroup[] = [
 		]
 	},
 	{
+		label: 'Karyawan',
+		icon: 'employeesGroup',
+		// Minimal Akuntan: halaman ini memuat gaji.
+		items: [{ label: 'Data Karyawan', href: '/employees', min: 'accountant', icon: 'employees' }]
+	},
+	{
 		label: 'Laporan Keuangan',
 		icon: 'reports',
 		items: [

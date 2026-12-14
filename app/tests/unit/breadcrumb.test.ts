@@ -19,6 +19,7 @@ describe('buildBreadcrumb', () => {
 		expect(r[2].href).toBe('/uploads');
 	});
 	test('ar-ap under Invoicing', () => expect(labels('/invoicing/ar-ap')).toEqual(['Dashboard', 'Invoicing', 'Piutang & Hutang']));
+	test('employees', () => expect(labels('/employees')).toEqual(['Dashboard', 'Karyawan', 'Data Karyawan']));
 	test('profile', () => expect(labels('/profile')).toEqual(['Dashboard', 'Profil Saya']));
 	test('dashboard', () => expect(buildBreadcrumb('/dashboard', NAV)).toEqual([{ label: 'Dashboard' }]));
 	test('unknown', () => expect(labels('/tidak-dikenal')).toEqual(['Dashboard']));

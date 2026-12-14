@@ -2,12 +2,14 @@
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import BookUser from '@lucide/svelte/icons/book-user';
 	import BookText from '@lucide/svelte/icons/book-text';
+	import BriefcaseBusiness from '@lucide/svelte/icons/briefcase-business';
 	import Building2 from '@lucide/svelte/icons/building-2';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import HandCoins from '@lucide/svelte/icons/hand-coins';
 	import History from '@lucide/svelte/icons/history';
+	import IdCard from '@lucide/svelte/icons/id-card';
 	import Landmark from '@lucide/svelte/icons/landmark';
 	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 	import Library from '@lucide/svelte/icons/library';
@@ -111,6 +113,7 @@
 		journalGroup: NotebookPen,
 		books: BookText,
 		invoicing: ReceiptText,
+		employeesGroup: BriefcaseBusiness,
 		reports: ChartColumn,
 		settings: Settings,
 		rbac: ShieldCheck
@@ -136,7 +139,8 @@
 		quotation: FilePenLine,
 		invoice: Receipt,
 		po: ShoppingCart,
-		arap: HandCoins
+		arap: HandCoins,
+		employees: IdCard
 	};
 </script>
 

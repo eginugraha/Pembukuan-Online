@@ -54,3 +54,10 @@ test('AR/AP menu is visible to viewer and its sub-paths are guarded', () => {
 	expect(minRoleForPath('/invoicing/ar-ap')).toBe('viewer');
 	expect(minRoleForPath('/invoicing/ar-ap/new')).toBe('viewer');
 });
+
+test('employee menu is hidden from viewer because it holds salaries', () => {
+	const hrefs = (role: 'viewer' | 'accountant') => visibleNav(role).flatMap((g) => g.items.map((i) => i.href));
+	expect(hrefs('viewer')).not.toContain('/employees');
+	expect(hrefs('accountant')).toContain('/employees');
+	expect(minRoleForPath('/employees/new')).toBe('accountant');
+});
