@@ -10,6 +10,7 @@
 	import SimpleSelect from '$lib/components/SimpleSelect.svelte';
 	import { apiFetch } from '$lib/api-client';
 	import { suggestEmployeeNo } from '$lib/employee-no';
+	import { positionOptions } from '$lib/employee-positions';
 	import { FormState } from '$lib/forms/form-state.svelte';
 	import { D } from '$lib/money';
 	import { EMPLOYEE_STATUS_LABELS, EmployeeInput, type EmployeeStatus } from '$lib/schemas/employee';
@@ -29,6 +30,9 @@
 	let { employee, nextSequence }: { employee?: Employee; nextSequence: number } = $props();
 
 	const STATUS_OPTIONS = Object.entries(EMPLOYEE_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+
+	// svelte-ignore state_referenced_locally
+	const POSITION_OPTIONS = positionOptions(employee?.position ?? '');
 
 	// Nilai awal tetap selama komponen hidup (rute berganti = komponen baru).
 	// svelte-ignore state_referenced_locally
@@ -102,7 +106,7 @@
 					<Input type="email" bind:value={form.values.email} {...form.attrs('email', 'employee-email')} />
 				</FormField>
 				<FormField id="employee-position" label="Jabatan" error={form.error('position')}>
-					<Input placeholder="mis. Staf Keuangan" bind:value={form.values.position} {...form.attrs('position', 'employee-position')} />
+					<SimpleSelect bind:value={form.values.position} options={POSITION_OPTIONS} placeholder="Pilih jabatan…" {...form.attrs('position', 'employee-position')} />
 				</FormField>
 				<FormField id="employee-join-date" label="Tanggal masuk" error={form.error('joinDate')}>
 					<DateField aria-label="Tanggal masuk" bind:value={form.values.joinDate} {...form.attrs('joinDate', 'employee-join-date')} />

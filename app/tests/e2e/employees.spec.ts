@@ -23,7 +23,10 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	await expect(page.getByText('Nama wajib diisi')).toBeVisible();
 	await page.getByLabel('Nama', { exact: true }).fill(NAME);
 	await page.getByLabel('Email').fill('karyawan@contoh.co.id');
-	await page.getByLabel('Jabatan').fill('Developer');
+	await expect(page.getByText('Jabatan wajib diisi')).toBeVisible();
+	await page.getByLabel('Jabatan').click();
+	await expect(page.getByRole('option')).toHaveCount(14);
+	await page.getByRole('option', { name: 'Backend Developer' }).click();
 	// NIK mengikuti tahun masuk, tetapi yang diketik sendiri tidak ditimpa.
 	const nik = page.getByLabel('NIK');
 	const autofill = page.getByRole('button', { name: 'Isi otomatis' });
@@ -43,7 +46,7 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 
 	// Orang lain lebih dulu memakai nomor itu: pesan muncul, lalu nomor berikutnya tersedia.
 	const rival = await page.request.post('/api/employees', {
-		data: { name: 'Pesaing Nomor', employeeNo: suggested, email: 'p@contoh.co.id', position: 'Admin', joinDate: '2024-01-01', status: 'ACTIVE', baseSalary: '1' }
+		data: { name: 'Pesaing Nomor', employeeNo: suggested, email: 'p@contoh.co.id', position: 'Senior Backend Engineer', joinDate: '2024-01-01', status: 'ACTIVE', baseSalary: '1' }
 	});
 	expect(rival.ok()).toBe(true);
 	await page.getByLabel('Gaji pokok (Rp)').fill('8000000');
@@ -52,7 +55,13 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	await expect(page.getByText('NIK ini sudah dipakai karyawan lain')).toBeVisible();
 	await autofill.click();
 	await expect(nik).toHaveValue(String(Number(suggested) + 1));
-	await page.request.delete(`/api/employees/${(await rival.json()).id}`);
+	// Jabatan lama di luar daftar tetap tampil saat diubah.
+	const rivalId = (await rival.json()).id;
+	const other = await page.context().newPage();
+	await other.goto(`/employees/${rivalId}/edit`);
+	await expect(other.getByLabel('Jabatan')).toContainText('Senior Backend Engineer');
+	await other.close();
+	await page.request.delete(`/api/employees/${rivalId}`);
 	await nik.fill('');
 	await page.getByRole('button', { name: 'Simpan' }).click();
 	await expect(page).toHaveURL(/\/employees\/[0-9a-f-]{36}$/);
@@ -64,6 +73,7 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	// --- Ubah menjadi Tidak aktif ---
 	await page.getByRole('link', { name: 'Ubah' }).click();
 	await expect(page.getByLabel('Gaji pokok (Rp)')).toHaveValue('8000000');
+	await expect(page.getByLabel('Jabatan')).toContainText('Backend Developer');
 	await expect(nik).toHaveValue('');
 	await autofill.click();
 	await expect(nik).toHaveValue(/^2024\d{3}$/);
