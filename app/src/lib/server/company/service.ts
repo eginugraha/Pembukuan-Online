@@ -18,6 +18,7 @@ export async function getCompany(companyId: string) {
 const OPTIONAL_COMPANY_FIELDS = [
 	'code',
 	'email',
+	'paklaringEmail',
 	'phone',
 	'bankName',
 	'bankAccountNo',

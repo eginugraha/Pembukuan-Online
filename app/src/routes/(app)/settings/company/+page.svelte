@@ -28,6 +28,7 @@
 		bankAccountId: data.company?.bankAccountId ?? '',
 		code: data.company?.code ?? '',
 		email: data.company?.email ?? '',
+		paklaringEmail: data.company?.paklaringEmail ?? '',
 		phone: data.company?.phone ?? '',
 		bankName: data.company?.bankName ?? '',
 		bankAccountNo: data.company?.bankAccountNo ?? '',
@@ -43,6 +44,7 @@
 		bankAccountId: v.bankAccountId || null,
 		code: v.code,
 		email: v.email,
+		paklaringEmail: v.paklaringEmail,
 		phone: v.phone,
 		bankName: v.bankName,
 		bankAccountNo: v.bankAccountNo,
@@ -307,6 +309,9 @@
 			</FormField>
 			<FormField id="c-email" label="Email" error={form.error('email')}>
 				<Input type="email" bind:value={form.values.email} {...form.attrs('email', 'c-email')} />
+			</FormField>
+			<FormField id="c-paklaring-email" label="Email paklaring (opsional)" error={form.error('paklaringEmail')} hint="Kosongkan untuk memakai email di atas.">
+				<Input type="email" bind:value={form.values.paklaringEmail} {...form.attrs('paklaringEmail', 'c-paklaring-email')} />
 			</FormField>
 			<FormField id="c-phone" label="Telepon" error={form.error('phone')}>
 				<Input type="tel" bind:value={form.values.phone} {...form.attrs('phone', 'c-phone')} />

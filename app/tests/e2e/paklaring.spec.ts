@@ -25,8 +25,11 @@ test('complete NIK, create a paklaring, download, edit, then delete it', async (
 	expect((await page.request.post('/api/companies/switch', { data: { companyId } })).ok()).toBe(true);
 	await page.goto('/settings/company');
 	await page.getByLabel('Kode perusahaan').fill('E2E');
+	await page.getByLabel('Email paklaring').fill('contact@contoh.co.id');
 	await page.getByRole('button', { name: 'Simpan' }).first().click();
 	await expect(page.getByText('Data perusahaan disimpan.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel('Email paklaring')).toHaveValue('contact@contoh.co.id');
 	await page.getByRole('button', { name: 'Tambah Penandatangan' }).click();
 	await page.getByRole('dialog').getByLabel('Nama').fill('Penanda Paklaring');
 	await page.getByRole('dialog').getByRole('button', { name: 'Simpan' }).click();

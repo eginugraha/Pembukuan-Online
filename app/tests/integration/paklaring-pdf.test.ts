@@ -4,6 +4,7 @@ import { PDFParse } from 'pdf-parse';
 import { defaultHandover, PAKLARING_KIND_LABELS, type PaklaringKind } from '../../src/lib/paklaring';
 import { EmployeeInput } from '../../src/lib/schemas/employee';
 import { PaklaringInput } from '../../src/lib/schemas/paklaring';
+import { UpdateCompanyInput, updateCompany } from '../../src/lib/server/company/service';
 import { createSigner, deleteSigner } from '../../src/lib/server/company/signers';
 import { db } from '../../src/lib/server/db';
 import { companies } from '../../src/lib/server/db/schema';
@@ -121,4 +122,18 @@ test('karyawan tanpa email: surat tetap tercetak', async () => {
 	const { text } = await read(await fetchPdf());
 	expect(text).toContain('NIK: SET-2023-014');
 	expect(text).not.toContain('null');
+});
+
+test('email khusus paklaring menggantikan email perusahaan, kosong kembali ke email perusahaan', async () => {
+	const { companyId, id, input, fetchPdf } = await setup();
+	await createPaklaring(companyId, id, input);
+	const save = (paklaringEmail?: string) => updateCompany(companyId, UpdateCompanyInput.parse({ name: 'PT Uji Coba', paklaringEmail }));
+	await save('contact@uji.id');
+	await save(); // pemanggil lama yang tidak mengirim field ini tidak menghapusnya
+	const { text } = await read(await fetchPdf());
+	expect(text.match(/contact@uji\.id/g)).toHaveLength(2); // kepala dan kaki surat
+	expect(text).not.toContain('hr@uji.id');
+	await save('');
+	expect((await read(await fetchPdf())).text).toContain('hr@uji.id');
+	expect(UpdateCompanyInput.safeParse({ name: 'PT', paklaringEmail: 'contact' }).success).toBe(false);
 });

@@ -11,10 +11,13 @@ const CompanyFields = z.object({
 export const CreateCompanyInput = CompanyFields.extend({
 	coaTemplate: z.enum(COA_TEMPLATE_IDS, { error: 'Template bagan akun tidak valid' }).default('general')
 });
+const optionalEmail = z.string().trim().max(200).email('Format email tidak valid').nullable().optional().or(z.literal(''));
+
 export const UpdateCompanyInput = CompanyFields.extend({
 	bankAccountId: z.uuid('Akun bank tidak valid').nullable().optional(),
 	code: documentCode,
-	email: z.string().trim().max(200).email('Format email tidak valid').nullable().optional().or(z.literal('')),
+	email: optionalEmail,
+	paklaringEmail: optionalEmail,
 	phone: optionalText('Telepon', 30),
 	bankName: optionalText('Nama bank', 100),
 	bankAccountNo: optionalText('Nomor rekening', 50),

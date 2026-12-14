@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "paklaring_email" text;

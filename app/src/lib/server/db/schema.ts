@@ -119,6 +119,8 @@ export const companies = pgTable('companies', {
 	// Kode dokumen (nomor invoice/PO), kontak, dan rekening pembayaran; semuanya opsional.
 	code: varchar('code', { length: 15 }),
 	email: text('email'),
+	// Dicetak di paklaring menggantikan `email`; kosong = pakai `email`.
+	paklaringEmail: text('paklaring_email'),
 	phone: varchar('phone', { length: 30 }),
 	bankName: varchar('bank_name', { length: 100 }),
 	bankAccountNo: varchar('bank_account_no', { length: 50 }),

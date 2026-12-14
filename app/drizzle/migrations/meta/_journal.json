@@ -169,6 +169,13 @@
       "when": 1797240183849,
       "tag": "0023_rapid_karma",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797243333676,
+      "tag": "0024_small_sage",
+      "breakpoints": true
     }
   ]
 }
