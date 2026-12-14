@@ -82,7 +82,7 @@
 <Card.Root class="mb-6 max-w-xl">
 	<Card.Header>
 		<Card.Title>Penandatangan</Card.Title>
-		<Card.Description>Dipilih saat mengunduh PDF invoice, receipt, dan PO. Gambar tanda tangan opsional (PNG, JPG, atau WebP, maksimal 512 KB).</Card.Description>
+		<Card.Description>Dipilih saat mengunduh PDF invoice, receipt, PO, dan paklaring. Gambar tanda tangan opsional (PNG, JPG, atau WebP, maksimal 512 KB).</Card.Description>
 	</Card.Header>
 	<Card.Content class="space-y-3">
 		{#if signers.length === 0}

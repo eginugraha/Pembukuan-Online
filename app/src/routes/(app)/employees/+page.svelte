@@ -86,6 +86,7 @@
 			{formatDate(e.joinDate)}
 		{:else if col.key === 'status'}
 			<Badge variant={e.status === 'ACTIVE' ? 'success' : 'muted'}>{EMPLOYEE_STATUS_LABELS[e.status]}</Badge>
+			{#if e.hasPaklaring}<Badge variant="outline" class="ml-1">Paklaring</Badge>{/if}
 		{:else if col.key === 'actions'}
 			<span class="flex gap-1">
 				<Button size="sm" variant="ghost" href="/employees/{e.id}">Detail</Button>

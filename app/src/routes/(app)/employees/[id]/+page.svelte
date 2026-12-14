@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import PageHeader from '$lib/components/PageHeader.svelte';
+	import PaklaringSection from '$lib/components/PaklaringSection.svelte';
 	import DeleteDocumentDialog from '$lib/components/DeleteDocumentDialog.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -8,6 +9,7 @@
 	import { apiFetch } from '$lib/api-client';
 	import { formatDate } from '$lib/dates';
 	import { formatIdr } from '$lib/money';
+	import { roleAtLeast } from '$lib/roles';
 	import { EMPLOYEE_STATUS_LABELS } from '$lib/schemas/employee';
 
 	let { data } = $props();
@@ -62,6 +64,10 @@
 		{@render item('Tunjangan', `Rp ${formatIdr(employee.allowance)}`)}
 	</Card.Content>
 </Card.Root>
+
+{#if employee.status === 'INACTIVE'}
+	<PaklaringSection employeeId={employee.id} paklaring={data.paklaring} missing={data.missing} signers={data.signers} isAdmin={roleAtLeast(data.ctx.role, 'admin')} />
+{/if}
 
 <DeleteDocumentDialog
 	bind:open={deleteOpen}
