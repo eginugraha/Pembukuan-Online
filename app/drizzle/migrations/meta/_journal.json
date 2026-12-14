@@ -155,6 +155,13 @@
       "when": 1797219610348,
       "tag": "0021_skinny_sabra",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797219739071,
+      "tag": "0022_brown_quicksilver",
+      "breakpoints": true
     }
   ]
 }

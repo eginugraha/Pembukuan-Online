@@ -20,27 +20,33 @@ export function requireContactCode(code: string | null): string {
 }
 
 /**
+ * Urutan berikutnya untuk (perusahaan, prefix, tahun). Upsert-nya atomik di tingkat baris Postgres, jadi
+ * pemanggil bersamaan mendapat angka berbeda. Panggil di transaksi yang sama dengan penyimpanan dokumennya.
+ */
+export async function nextSequence(tx: Tx, companyId: string, prefix: string, year: string): Promise<number> {
+	const [row] = await tx
+		.insert(documentNumberCounters)
+		.values({ companyId, prefix, year, lastSeq: 1 })
+		.onConflictDoUpdate({
+			target: [documentNumberCounters.companyId, documentNumberCounters.prefix, documentNumberCounters.year],
+			set: { lastSeq: sql`${documentNumberCounters.lastSeq} + 1` }
+		})
+		.returning({ lastSeq: documentNumberCounters.lastSeq });
+	return row.lastSeq;
+}
+
+/**
  * Returns the next document number for (company, kind, year of issueDate), e.g. `001/SET-XFORMATION/INV/IV/2026`.
- * The counter key is `${kind}:v2`, independent of the legacy `INV`/`PO` counter rows. The upsert is atomic at the
- * Postgres row level, so concurrent callers each get a distinct sequence value. Call it inside the same
- * transaction that inserts the document.
+ * The counter key is `${kind}:v2`, independent of the legacy `INV`/`PO` counter rows. Call it inside the same
+ * transaction that inserts the document (see `nextSequence`).
  */
 export async function nextDocumentNumber(
 	tx: Tx,
 	companyId: string,
 	o: { kind: 'INV' | 'PO' | 'RCP' | 'QUO'; issueDate: string; companyCode: string; contactCode: string }
 ): Promise<string> {
-	const [row] = await tx
-		.insert(documentNumberCounters)
-		.values({ companyId, prefix: `${o.kind}:v2`, year: o.issueDate.slice(0, 4), lastSeq: 1 })
-		.onConflictDoUpdate({
-			target: [documentNumberCounters.companyId, documentNumberCounters.prefix, documentNumberCounters.year],
-			set: { lastSeq: sql`${documentNumberCounters.lastSeq} + 1` }
-		})
-		.returning({ lastSeq: documentNumberCounters.lastSeq });
-
 	return formatDocumentNumber({
-		seq: row.lastSeq,
+		seq: await nextSequence(tx, companyId, `${o.kind}:v2`, o.issueDate.slice(0, 4)),
 		companyCode: o.companyCode,
 		contactCode: o.contactCode,
 		kind: o.kind,

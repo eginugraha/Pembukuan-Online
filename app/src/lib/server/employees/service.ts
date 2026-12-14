@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { ApiError, notFound } from '../api';
-import { db } from '../db';
+import { db, type Tx } from '../db';
 import { isUniqueViolation } from '../db/errors';
-import { employees } from '../db/schema';
+import { employees, paklaring } from '../db/schema';
 import type { EmployeeInput, EmployeeStatus } from '../../schemas/employee';
 
 export interface EmployeeListItem {
@@ -13,6 +13,7 @@ export interface EmployeeListItem {
 	joinDate: string;
 	endDate: string | null;
 	status: EmployeeStatus;
+	hasPaklaring: boolean;
 }
 export interface EmployeeRow extends EmployeeListItem {
 	employeeNo: string | null;
@@ -26,8 +27,10 @@ const LIST_COLUMNS = {
 	email: employees.email,
 	position: employees.position,
 	joinDate: employees.joinDate,
-	endDate: employees.endDate
+	endDate: employees.endDate,
+	hasPaklaring: sql<boolean>`${isNotNull(paklaring.id)}`
 };
+const ROW_COLUMNS = { ...LIST_COLUMNS, employeeNo: employees.employeeNo, baseSalary: employees.baseSalary, allowance: employees.allowance };
 
 const withStatus = <T extends { endDate: string | null }>(row: T) => ({
 	...row,
@@ -58,6 +61,7 @@ export async function listEmployees(companyId: string): Promise<EmployeeListItem
 	const rows = await db
 		.select(LIST_COLUMNS)
 		.from(employees)
+		.leftJoin(paklaring, eq(paklaring.employeeId, employees.id))
 		.where(and(eq(employees.companyId, companyId), isNull(employees.deletedAt)))
 		.orderBy(asc(employees.name));
 	return rows.map(withStatus);
@@ -65,8 +69,24 @@ export async function listEmployees(companyId: string): Promise<EmployeeListItem
 
 export async function getEmployee(companyId: string, id: string): Promise<EmployeeRow> {
 	const [row] = await db
-		.select({ ...LIST_COLUMNS, employeeNo: employees.employeeNo, baseSalary: employees.baseSalary, allowance: employees.allowance })
+		.select(ROW_COLUMNS)
 		.from(employees)
+		.leftJoin(paklaring, eq(paklaring.employeeId, employees.id))
+		.where(owned(companyId, id));
+	if (!row) throw notFound('Karyawan');
+	return withStatus(row);
+}
+
+/**
+ * Kunci baris karyawan sampai transaksi selesai, lalu baca. Dipakai sebelum membuat paklaring dan sebelum
+ * mengaktifkan kembali, supaya keduanya tidak saling mendahului.
+ */
+export async function lockEmployee(tx: Tx, companyId: string, id: string): Promise<EmployeeRow> {
+	await tx.select({ id: employees.id }).from(employees).where(owned(companyId, id)).for('update');
+	const [row] = await tx
+		.select(ROW_COLUMNS)
+		.from(employees)
+		.leftJoin(paklaring, eq(paklaring.employeeId, employees.id))
 		.where(owned(companyId, id));
 	if (!row) throw notFound('Karyawan');
 	return withStatus(row);
@@ -83,10 +103,15 @@ export async function createEmployee(companyId: string, input: EmployeeInput): P
 }
 
 export async function updateEmployee(companyId: string, id: string, input: EmployeeInput): Promise<void> {
-	const updated = await savingEmployeeNo(() =>
-		db.update(employees).set(toColumns(input)).where(owned(companyId, id)).returning({ id: employees.id })
+	await savingEmployeeNo(() =>
+		db.transaction(async (tx) => {
+			const current = await lockEmployee(tx, companyId, id);
+			if (input.status === 'ACTIVE' && current.hasPaklaring) {
+				throw new ApiError(409, 'has_paklaring', 'Hapus paklaring karyawan ini sebelum mengaktifkannya kembali', undefined, { field: 'status' });
+			}
+			await tx.update(employees).set(toColumns(input)).where(owned(companyId, id));
+		})
 	);
-	if (updated.length === 0) throw notFound('Karyawan');
 }
 
 /** Soft delete: barisnya tetap ada di database, tetapi tidak bisa dibaca lagi dari aplikasi. */

@@ -7,6 +7,7 @@ import {
 	date,
 	index,
 	integer,
+	jsonb,
 	numeric,
 	pgEnum,
 	pgTable,
@@ -18,6 +19,7 @@ import {
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
+import type { HandoverItem } from '../../paklaring';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
@@ -389,6 +391,36 @@ export const employees = pgTable(
 		check('employees_amounts_ck', sql`${t.baseSalary} >= 0 AND ${t.allowance} >= 0`)
 	]
 );
+
+export const paklaringKind = pgEnum('paklaring_kind', ['RESIGN', 'CONTRACT_END', 'LAYOFF', 'MISCONDUCT', 'RETIREMENT', 'ILLNESS', 'DECEASED']);
+
+// Surat keterangan kerja, satu per karyawan. Data karyawan disalin saat disimpan supaya salinan lama tidak berubah.
+export const paklaring = pgTable('paklaring', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+	employeeId: uuid('employee_id')
+		.notNull()
+		.unique('paklaring_employee_uq')
+		.references(() => employees.id, { onDelete: 'cascade' }),
+	letterNo: varchar('letter_no', { length: 50 }).notNull(),
+	kind: paklaringKind('kind').notNull(),
+	issueDate: day('issue_date').notNull(),
+	city: text('city').notNull(),
+	reason: text('reason'),
+	handover: jsonb('handover').$type<HandoverItem[]>().notNull(),
+	honorific: varchar('honorific', { length: 4 }).$type<'ALM' | 'ALMH'>(),
+	recipientName: text('recipient_name'),
+	recipientRelation: text('recipient_relation'),
+	recipientPhone: varchar('recipient_phone', { length: 30 }),
+	employeeName: text('employee_name').notNull(),
+	employeeNo: varchar('employee_no', { length: 50 }).notNull(),
+	employeePosition: text('employee_position').notNull(),
+	employeeEmail: text('employee_email').notNull(),
+	joinDate: day('join_date').notNull(),
+	endDate: day('end_date').notNull(),
+	lastSignerId: uuid('last_signer_id').references(() => companySigners.id, { onDelete: 'set null' }),
+	createdAt: createdAt()
+});
 
 export const invoices = pgTable(
 	'invoices',

@@ -19,3 +19,9 @@ export function formatDocumentNumber(o: {
 	const seq = String(o.seq).padStart(3, '0');
 	return `${seq}/${o.companyCode}-${o.contactCode}/${o.kind}/${toRoman(Number(bulan))}/${tahun}`;
 }
+
+/** Nomor surat paklaring, mis. `001/SET/HRD/SKK/XII/2026`. */
+export function formatPaklaringNumber(o: { seq: number; companyCode: string; issueDate: string }): string {
+	const [tahun, bulan] = o.issueDate.split('-');
+	return `${String(o.seq).padStart(3, '0')}/${o.companyCode}/HRD/SKK/${toRoman(Number(bulan))}/${tahun}`;
+}
