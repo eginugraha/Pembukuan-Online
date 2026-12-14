@@ -19,7 +19,7 @@
 		id: string;
 		employeeNo: string | null;
 		name: string;
-		email: string;
+		email: string | null;
 		position: string;
 		joinDate: string;
 		endDate: string | null;
@@ -94,7 +94,7 @@
 				<FormField id="employee-name" label="Nama" error={form.error('name')}>
 					<Input bind:value={form.values.name} {...form.attrs('name', 'employee-name')} />
 				</FormField>
-				<FormField id="employee-no" label="NIK" error={form.error('employeeNo')} hint="Terisi dari tahun masuk + nomor urut, boleh diubah. Wajib untuk membuat paklaring.">
+				<FormField id="employee-no" label="NIK" error={form.error('employeeNo')}>
 					<div class="flex gap-2">
 						<Input placeholder="mis. 2023014" bind:value={form.values.employeeNo} {...form.attrs('employeeNo', 'employee-no')} />
 						{#if canAutofill}
@@ -102,7 +102,7 @@
 						{/if}
 					</div>
 				</FormField>
-				<FormField id="employee-email" label="Email" error={form.error('email')}>
+				<FormField id="employee-email" label="Email (opsional)" error={form.error('email')}>
 					<Input type="email" bind:value={form.values.email} {...form.attrs('email', 'employee-email')} />
 				</FormField>
 				<FormField id="employee-position" label="Jabatan" error={form.error('position')}>

@@ -114,3 +114,11 @@ test('nama berkas, surat yang belum ada, dan viewer', async () => {
 	await createPaklaring(viewer.companyId, viewer.id, viewer.input);
 	expect((await viewer.fetchPdf()).status).toBe(403);
 });
+
+test('karyawan tanpa email: surat tetap tercetak', async () => {
+	const { companyId, id, input, fetchPdf } = await setup({}, { email: '' });
+	await createPaklaring(companyId, id, input);
+	const { text } = await read(await fetchPdf());
+	expect(text).toContain('NIK: SET-2023-014');
+	expect(text).not.toContain('null');
+});

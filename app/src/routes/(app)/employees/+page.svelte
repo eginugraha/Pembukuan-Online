@@ -16,8 +16,9 @@
 	type Employee = (typeof data.employees)[number];
 
 	const COLUMNS: Column<Employee>[] = [
+		{ key: 'employeeNo', label: 'NIK', sortable: true, searchable: true, sortValue: (e) => e.employeeNo ?? '', text: (e) => e.employeeNo ?? '' },
 		// Email tampil di bawah nama, jadi ikut dicari lewat kolom ini; urutannya tetap menurut nama.
-		{ key: 'name', label: 'Nama', sortable: true, searchable: true, sortValue: (e) => e.name, text: (e) => `${e.name} ${e.email}` },
+		{ key: 'name', label: 'Nama', sortable: true, searchable: true, sortValue: (e) => e.name, text: (e) => `${e.name} ${e.email ?? ''}` },
 		{ key: 'position', label: 'Jabatan', sortable: true, searchable: true, text: (e) => e.position },
 		{ key: 'joinDate', label: 'Tanggal masuk', sortable: true, sortValue: (e) => e.joinDate, text: (e) => formatDate(e.joinDate) },
 		{ key: 'status', label: 'Status', sortable: true, text: (e) => EMPLOYEE_STATUS_LABELS[e.status] },
@@ -73,13 +74,15 @@
 	{rows}
 	columns={COLUMNS}
 	rowKey={(e) => e.id}
-	searchPlaceholder="Cari nama, email, atau jabatan…"
+	searchPlaceholder="Cari NIK, nama, email, atau jabatan…"
 	emptyText={data.employees.length === 0 ? 'Belum ada karyawan.' : 'Tidak ada karyawan dengan status ini.'}
 >
 	{#snippet cell(e, col)}
-		{#if col.key === 'name'}
+		{#if col.key === 'employeeNo'}
+			{e.employeeNo ?? '—'}
+		{:else if col.key === 'name'}
 			<span class="block">{e.name}</span>
-			<span class="block text-xs text-muted-foreground">{e.email}</span>
+			{#if e.email}<span class="block text-xs text-muted-foreground">{e.email}</span>{/if}
 		{:else if col.key === 'position'}
 			{e.position}
 		{:else if col.key === 'joinDate'}

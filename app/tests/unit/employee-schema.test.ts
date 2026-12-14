@@ -21,7 +21,7 @@ test('kembali aktif mengosongkan tanggal berhenti', () => {
 });
 test('isian wajib dan format nominal', () => {
 	expect(errors({ name: ' ', email: '', position: '', joinDate: '', baseSalary: '' })).toEqual({
-		name: 'Nama wajib diisi', email: 'Email wajib diisi', position: 'Jabatan wajib diisi',
+		name: 'Nama wajib diisi', position: 'Jabatan wajib diisi',
 		joinDate: 'Tanggal masuk wajib diisi', baseSalary: 'Gaji pokok wajib diisi'
 	});
 	expect(errors({ email: 'budi' })).toEqual({ email: 'Format email tidak valid' });
@@ -35,6 +35,10 @@ test('tahun dua digit ditolak, bukan tersimpan sebagai tahun 00xx', () => {
 	for (const joinDate of ['0024-03-01', '0000-01-01', '1899-12-31']) expect(errors({ joinDate })).toEqual({ joinDate: message });
 	expect(errors({ status: 'INACTIVE', endDate: '0026-09-30' })).toEqual({ endDate: message });
 	expect(errors({ joinDate: '1900-01-01' })).toEqual({});
+});
+test('email opsional, kosong menjadi null', () => {
+	for (const email of ['', ' ', null, undefined]) expect(EmployeeInput.parse({ ...valid, email }).email).toBeNull();
+	expect(EmployeeInput.parse({ ...valid, email: ' a@b.id ' }).email).toBe('a@b.id');
 });
 test('NIK opsional, kosong menjadi null, maksimal 50 karakter', () => {
 	expect(EmployeeInput.parse(valid).employeeNo).toBeNull();

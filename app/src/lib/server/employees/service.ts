@@ -7,8 +7,9 @@ import type { EmployeeInput, EmployeeStatus } from '../../schemas/employee';
 
 export interface EmployeeListItem {
 	id: string;
+	employeeNo: string | null;
 	name: string;
-	email: string;
+	email: string | null;
 	position: string;
 	joinDate: string;
 	endDate: string | null;
@@ -16,13 +17,13 @@ export interface EmployeeListItem {
 	hasPaklaring: boolean;
 }
 export interface EmployeeRow extends EmployeeListItem {
-	employeeNo: string | null;
 	baseSalary: string;
 	allowance: string;
 }
 
 const LIST_COLUMNS = {
 	id: employees.id,
+	employeeNo: employees.employeeNo,
 	name: employees.name,
 	email: employees.email,
 	position: employees.position,
@@ -30,7 +31,7 @@ const LIST_COLUMNS = {
 	endDate: employees.endDate,
 	hasPaklaring: sql<boolean>`${isNotNull(paklaring.id)}`
 };
-const ROW_COLUMNS = { ...LIST_COLUMNS, employeeNo: employees.employeeNo, baseSalary: employees.baseSalary, allowance: employees.allowance };
+const ROW_COLUMNS = { ...LIST_COLUMNS, baseSalary: employees.baseSalary, allowance: employees.allowance };
 
 const withStatus = <T extends { endDate: string | null }>(row: T) => ({
 	...row,

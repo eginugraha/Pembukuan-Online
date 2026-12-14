@@ -375,7 +375,7 @@ export const employees = pgTable(
 		// NIK (Nomor Induk Karyawan); opsional, tetapi wajib ada sebelum paklaring dibuat.
 		employeeNo: varchar('employee_no', { length: 50 }),
 		name: text('name').notNull(),
-		email: text('email').notNull(),
+		email: text('email'),
 		position: text('position').notNull(),
 		joinDate: day('join_date').notNull(),
 		endDate: day('end_date'),
@@ -415,7 +415,7 @@ export const paklaring = pgTable('paklaring', {
 	employeeName: text('employee_name').notNull(),
 	employeeNo: varchar('employee_no', { length: 50 }).notNull(),
 	employeePosition: text('employee_position').notNull(),
-	employeeEmail: text('employee_email').notNull(),
+	employeeEmail: text('employee_email'),
 	joinDate: day('join_date').notNull(),
 	endDate: day('end_date').notNull(),
 	lastSignerId: uuid('last_signer_id').references(() => companySigners.id, { onDelete: 'set null' }),

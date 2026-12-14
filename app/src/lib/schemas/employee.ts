@@ -17,7 +17,7 @@ export const EmployeeInput = z
 	.object({
 		name: requiredText('Nama', 200),
 		employeeNo: optionalText('NIK', 50).transform((v) => v || null),
-		email: emailField,
+		email: z.preprocess(blankTo(null), emailField.nullable()),
 		position: requiredText('Jabatan', 200),
 		joinDate: z.string({ error: 'Tanggal masuk wajib diisi' }).min(1, 'Tanggal masuk wajib diisi').pipe(employeeDate),
 		status: z.enum(['ACTIVE', 'INACTIVE'], { error: 'Status wajib dipilih' }),

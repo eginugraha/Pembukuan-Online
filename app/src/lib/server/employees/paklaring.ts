@@ -15,7 +15,7 @@ export interface PaklaringRow extends PaklaringInput {
 	employeeName: string;
 	employeeNo: string;
 	employeePosition: string;
-	employeeEmail: string;
+	employeeEmail: string | null;
 	joinDate: string;
 	endDate: string;
 }

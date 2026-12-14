@@ -162,6 +162,13 @@
       "when": 1797219739071,
       "tag": "0022_brown_quicksilver",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797240183849,
+      "tag": "0023_rapid_karma",
+      "breakpoints": true
     }
   ]
 }

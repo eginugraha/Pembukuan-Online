@@ -22,7 +22,7 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	await page.getByRole('button', { name: 'Simpan' }).click();
 	await expect(page.getByText('Nama wajib diisi')).toBeVisible();
 	await page.getByLabel('Nama', { exact: true }).fill(NAME);
-	await page.getByLabel('Email').fill('karyawan@contoh.co.id');
+	await expect(page.getByText('Email wajib diisi')).toHaveCount(0);
 	await expect(page.getByText('Jabatan wajib diisi')).toBeVisible();
 	await page.getByLabel('Jabatan').click();
 	await expect(page.getByRole('option')).toHaveCount(14);
@@ -92,6 +92,9 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	await page.goto('/employees');
 	const row = page.getByRole('row').filter({ hasText: NAME });
 	await expect(row).toBeVisible();
+	await expect(page.getByRole('columnheader', { name: 'NIK' })).toBeVisible();
+	await expect(row.getByText(/^2024\d{3}$/)).toBeVisible();
+	await expect(row).not.toContainText('null');
 	await expect(page.getByRole('columnheader', { name: /Gaji|Tunjangan/ })).toHaveCount(0);
 	await page.getByLabel('Filter status').click();
 	await page.getByRole('option', { name: 'Aktif', exact: true }).click();

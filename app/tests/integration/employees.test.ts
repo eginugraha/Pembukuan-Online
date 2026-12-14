@@ -86,3 +86,12 @@ test('nomor urut NIK berlanjut lintas tahun, menghitung yang terhapus, dan menga
 	expect(await nextEmployeeSequence(a.companyId)).toBe(15);
 	expect(await nextEmployeeSequence(b.companyId)).toBe(1);
 });
+
+test('karyawan tanpa email bisa disimpan, dibaca, dan diubah', async () => {
+	const { companyId } = await makeCompany();
+	const { id } = await createEmployee(companyId, input({ email: '' }));
+	expect(await getEmployee(companyId, id)).toMatchObject({ email: null });
+	await updateEmployee(companyId, id, input());
+	await updateEmployee(companyId, id, input({ email: '' }));
+	expect((await listEmployees(companyId))[0]).toMatchObject({ email: null });
+});
