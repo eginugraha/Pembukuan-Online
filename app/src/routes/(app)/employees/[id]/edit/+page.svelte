@@ -6,4 +6,4 @@
 </script>
 
 <PageHeader title="Ubah Karyawan" description={data.employee.name} crumb={data.employee.name} />
-<EmployeeForm employee={data.employee} />
+<EmployeeForm employee={data.employee} nextSequence={data.nextSequence} />

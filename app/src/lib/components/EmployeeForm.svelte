@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { untrack } from 'svelte';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
@@ -8,6 +9,7 @@
 	import FormField from '$lib/components/FormField.svelte';
 	import SimpleSelect from '$lib/components/SimpleSelect.svelte';
 	import { apiFetch } from '$lib/api-client';
+	import { suggestEmployeeNo } from '$lib/employee-no';
 	import { FormState } from '$lib/forms/form-state.svelte';
 	import { D } from '$lib/money';
 	import { EMPLOYEE_STATUS_LABELS, EmployeeInput, type EmployeeStatus } from '$lib/schemas/employee';
@@ -24,7 +26,7 @@
 		baseSalary: string;
 		allowance: string;
 	};
-	let { employee }: { employee?: Employee } = $props();
+	let { employee, nextSequence }: { employee?: Employee; nextSequence: number } = $props();
 
 	const STATUS_OPTIONS = Object.entries(EMPLOYEE_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
@@ -44,6 +46,19 @@
 	let errorMessage = $state<string | null>(null);
 	let busy = $state(false);
 
+	const suggestedNo = $derived(suggestEmployeeNo(form.values.joinDate, nextSequence));
+	// Karyawan baru: NIK mengikuti tanggal masuk selama masih berisi nilai otomatis terakhir.
+	let autoNo = '';
+	$effect(() => {
+		void form.values.joinDate;
+		untrack(() => {
+			if (employee || form.values.employeeNo !== autoNo) return;
+			form.values.employeeNo = autoNo = suggestedNo;
+		});
+	});
+	// NIK yang sudah tersimpan tidak ditawari penggantian.
+	const canAutofill = $derived(suggestedNo !== '' && (employee ? form.values.employeeNo === '' : form.values.employeeNo !== suggestedNo));
+
 	function onStatusChange(status: string) {
 		if (status === 'ACTIVE') form.values.endDate = '';
 	}
@@ -60,6 +75,8 @@
 			await goto(`/employees/${id}`);
 		} catch (err) {
 			errorMessage = form.handleServerError(err);
+			// NIK bentrok: ambil nomor urut terbaru untuk "Isi otomatis".
+			if (form.error('employeeNo')) await invalidateAll();
 		} finally {
 			busy = false;
 		}
@@ -73,8 +90,13 @@
 				<FormField id="employee-name" label="Nama" error={form.error('name')}>
 					<Input bind:value={form.values.name} {...form.attrs('name', 'employee-name')} />
 				</FormField>
-				<FormField id="employee-no" label="NIK" error={form.error('employeeNo')} hint="Nomor induk karyawan. Wajib untuk membuat paklaring.">
-					<Input placeholder="mis. SET-2023-014" bind:value={form.values.employeeNo} {...form.attrs('employeeNo', 'employee-no')} />
+				<FormField id="employee-no" label="NIK" error={form.error('employeeNo')} hint="Terisi dari tahun masuk + nomor urut, boleh diubah. Wajib untuk membuat paklaring.">
+					<div class="flex gap-2">
+						<Input placeholder="mis. 2023014" bind:value={form.values.employeeNo} {...form.attrs('employeeNo', 'employee-no')} />
+						{#if canAutofill}
+							<Button type="button" variant="outline" onclick={() => (form.values.employeeNo = autoNo = suggestedNo)}>Isi otomatis</Button>
+						{/if}
+					</div>
 				</FormField>
 				<FormField id="employee-email" label="Email" error={form.error('email')}>
 					<Input type="email" bind:value={form.values.email} {...form.attrs('email', 'employee-email')} />

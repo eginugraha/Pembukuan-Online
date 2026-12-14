@@ -24,9 +24,36 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	await page.getByLabel('Nama', { exact: true }).fill(NAME);
 	await page.getByLabel('Email').fill('karyawan@contoh.co.id');
 	await page.getByLabel('Jabatan').fill('Developer');
+	// NIK mengikuti tahun masuk, tetapi yang diketik sendiri tidak ditimpa.
+	const nik = page.getByLabel('NIK');
+	const autofill = page.getByRole('button', { name: 'Isi otomatis' });
+	await expect(nik).toHaveValue('');
+	await typeDate(page, 'Tanggal masuk', '01032023');
+	await expect(nik).toHaveValue(/^2023\d{3}$/);
+	await expect(autofill).toHaveCount(0);
 	await typeDate(page, 'Tanggal masuk', '01032024');
+	await expect(nik).toHaveValue(/^2024\d{3}$/);
+	await nik.fill('MANUAL-1');
+	await typeDate(page, 'Tanggal masuk', '01032025');
+	await expect(nik).toHaveValue('MANUAL-1');
+	await typeDate(page, 'Tanggal masuk', '01032024');
+	await autofill.click();
+	await expect(nik).toHaveValue(/^2024\d{3}$/);
+	const suggested = await nik.inputValue();
+
+	// Orang lain lebih dulu memakai nomor itu: pesan muncul, lalu nomor berikutnya tersedia.
+	const rival = await page.request.post('/api/employees', {
+		data: { name: 'Pesaing Nomor', employeeNo: suggested, email: 'p@contoh.co.id', position: 'Admin', joinDate: '2024-01-01', status: 'ACTIVE', baseSalary: '1' }
+	});
+	expect(rival.ok()).toBe(true);
 	await page.getByLabel('Gaji pokok (Rp)').fill('8000000');
 	await page.getByLabel('Tunjangan (Rp)').fill('1500000');
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await expect(page.getByText('NIK ini sudah dipakai karyawan lain')).toBeVisible();
+	await autofill.click();
+	await expect(nik).toHaveValue(String(Number(suggested) + 1));
+	await page.request.delete(`/api/employees/${(await rival.json()).id}`);
+	await nik.fill('');
 	await page.getByRole('button', { name: 'Simpan' }).click();
 	await expect(page).toHaveURL(/\/employees\/[0-9a-f-]{36}$/);
 	await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
@@ -37,6 +64,10 @@ test('add an employee, mark them inactive, filter the list, then delete', async 
 	// --- Ubah menjadi Tidak aktif ---
 	await page.getByRole('link', { name: 'Ubah' }).click();
 	await expect(page.getByLabel('Gaji pokok (Rp)')).toHaveValue('8000000');
+	await expect(nik).toHaveValue('');
+	await autofill.click();
+	await expect(nik).toHaveValue(/^2024\d{3}$/);
+	await expect(autofill).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'Tanggal berhenti' })).toHaveCount(0);
 	await page.getByLabel('Status').click();
 	await page.getByRole('option', { name: 'Tidak aktif' }).click();

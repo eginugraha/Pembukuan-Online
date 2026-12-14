@@ -30,9 +30,10 @@ async function setup(role: 'accountant' | 'viewer') {
 
 test('akuntan mendapat data di daftar, detail, dan ubah', async () => {
 	const { companyId, run } = await setup('accountant');
-	const { id } = await createEmployee(companyId, input);
+	const { id } = await createEmployee(companyId, { ...input, employeeNo: '2024007' });
 	expect((await run(listLoad)).employees).toMatchObject([{ id, name: 'Budi' }]);
-	expect(await run(newLoad)).toEqual({});
+	expect(await run(newLoad)).toEqual({ nextSequence: 8 });
+	expect(await run(editLoad, id)).toMatchObject({ nextSequence: 8 });
 	for (const load of [detailLoad, editLoad]) {
 		expect((await run(load, id)).employee).toMatchObject({ id, baseSalary: '8000000.00' });
 	}

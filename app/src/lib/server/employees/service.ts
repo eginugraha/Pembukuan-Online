@@ -92,6 +92,18 @@ export async function lockEmployee(tx: Tx, companyId: string, id: string): Promi
 	return withStatus(row);
 }
 
+/**
+ * Nomor urut berikutnya untuk NIK berformat tahun + 3 digit (lihat `suggestEmployeeNo`). Berlanjut lintas tahun;
+ * karyawan terhapus ikut dihitung supaya nomornya tidak dipakai lagi. NIK berformat lain diabaikan.
+ */
+export async function nextEmployeeSequence(companyId: string): Promise<number> {
+	const [row] = await db
+		.select({ last: sql<number>`COALESCE(MAX(RIGHT(${employees.employeeNo}, 3)::int), 0)` })
+		.from(employees)
+		.where(and(eq(employees.companyId, companyId), sql`${employees.employeeNo} ~ '^(19|20)[0-9]{5}$'`));
+	return Number(row.last) + 1;
+}
+
 export async function createEmployee(companyId: string, input: EmployeeInput): Promise<{ id: string }> {
 	const [row] = await savingEmployeeNo(() =>
 		db

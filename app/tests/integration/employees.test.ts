@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { EmployeeInput } from '../../src/lib/schemas/employee';
-import { createEmployee, deleteEmployee, getEmployee, listEmployees, updateEmployee } from '../../src/lib/server/employees/service';
+import { createEmployee, deleteEmployee, getEmployee, listEmployees, nextEmployeeSequence, updateEmployee } from '../../src/lib/server/employees/service';
 import { db } from '../../src/lib/server/db';
 import { employees } from '../../src/lib/server/db/schema';
 import { makeCompany } from './factory';
@@ -70,4 +70,19 @@ test('NIK unik per perusahaan di antara karyawan yang belum dihapus', async () =
 	await createEmployee(b.companyId, input(nik));
 	await deleteEmployee(a.companyId, id);
 	await createEmployee(a.companyId, input(nik));
+});
+
+test('nomor urut NIK berlanjut lintas tahun, menghitung yang terhapus, dan mengabaikan format lain', async () => {
+	const a = await makeCompany('PT A');
+	const b = await makeCompany('PT B');
+	expect(await nextEmployeeSequence(a.companyId)).toBe(1);
+	// Tanggal lahir (DDMMYYYY / YYYYMMDD) dan format berawalan bukan nomor urut.
+	for (const employeeNo of ['05062003', '20011990', '19900115', 'SET-2023-500', null]) await createEmployee(a.companyId, input({ employeeNo }));
+	expect(await nextEmployeeSequence(a.companyId)).toBe(1);
+	await createEmployee(a.companyId, input({ employeeNo: '2022013' }));
+	const { id } = await createEmployee(a.companyId, input({ employeeNo: '2021014' }));
+	expect(await nextEmployeeSequence(a.companyId)).toBe(15);
+	await deleteEmployee(a.companyId, id);
+	expect(await nextEmployeeSequence(a.companyId)).toBe(15);
+	expect(await nextEmployeeSequence(b.companyId)).toBe(1);
 });
