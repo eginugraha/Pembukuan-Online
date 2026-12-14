@@ -77,7 +77,7 @@ function formatPlain(v: MoneyValue): string {
 }
 
 /** Nomor telepon untuk tautan `tel:`: hanya digit, dengan "+" di depan bila ada. */
-function telHref(phone: string): string {
+export function telHref(phone: string): string {
 	const digits = phone.replace(/[^\d]/g, '');
 	return `tel:${phone.trim().startsWith('+') ? '+' : ''}${digits}`;
 }
@@ -86,10 +86,10 @@ function telHref(phone: string): string {
  * menerima objek ini langsung, jadi gambar yang dipakai di tiap halaman hanya disisipkan sekali. */
 type Img = { width: number; height: number };
 type ImageSrc = Parameters<PDFKit.PDFDocument['image']>[0];
-const asSrc = (img: Img) => img as unknown as ImageSrc;
+export const asSrc = (img: Img) => img as unknown as ImageSrc;
 
 /** Gambar yang tidak bisa dibuka `pdfkit` dianggap tidak ada, bukan menggagalkan PDF. */
-function openSafe(doc: PDFKit.PDFDocument, buf: Buffer | null): Img | null {
+export function openSafe(doc: PDFKit.PDFDocument, buf: Buffer | null): Img | null {
 	if (!buf) return null;
 	try {
 		return (doc as unknown as { openImage(src: Buffer): Img }).openImage(buf);
