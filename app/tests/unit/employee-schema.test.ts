@@ -30,3 +30,9 @@ test('isian wajib dan format nominal', () => {
 	}
 	expect(errors({ baseSalary: '0' })).toEqual({});
 });
+test('tahun dua digit ditolak, bukan tersimpan sebagai tahun 00xx', () => {
+	const message = 'Tahun harus 4 digit, mis. 2024';
+	for (const joinDate of ['0024-03-01', '0000-01-01', '1899-12-31']) expect(errors({ joinDate })).toEqual({ joinDate: message });
+	expect(errors({ status: 'INACTIVE', endDate: '0026-09-30' })).toEqual({ endDate: message });
+	expect(errors({ joinDate: '1900-01-01' })).toEqual({});
+});
